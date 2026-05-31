@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>終極猜拳大賽 - 戰績儲存版</title>
+
+<style>
+    body {
+        font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        text-align: center;
+        background: linear-gradient(135deg, #1e3c72, #2a5298);
+        min-height: 100vh;
+        margin: 0;
+        padding: 40px 20px;
+        color: #2c3e50;
+    }
+
+    .container {
+        max-width: 600px;
+        margin: 0 auto;
+        background: white;
+        padding: 30px;
+        border-radius: 16px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    }
+
+    h1 {
+        font-size: 2.3rem;
+        margin-bottom: 5px;
+        color: #2c3e50;
+    }
+
+    .rule-badge {
+        display: inline-block;
+        background-color: #e74c3c;
+        color: white;
+        padding: 5px 15px;
+        border-radius: 20px;
+        font-size: 14px;
+        font-weight: bold;
+        margin-bottom: 25px;
+    }
+
+    .lifetime-stats {
+        display: flex;
+        justify-content: center;
+        gap: 15px;
+        margin-bottom: 25px;
+        font-size: 14px;
+        color: #7f8c8d;
+        background: #f8f9fa;
+        padding: 8px;
+        border-radius: 30px;
+        border: 1px dashed #cbd5e1;
+    }
+    .stat-item strong { color: #2c3e50; }
+
+    .buttons {
+        display: flex;
+        justify-content: center;
+        gap: 15px;
+        margin-bottom: 25px;
+    }
+
+    .choice-btn {
+        font-size: 1.2rem;
+        padding: 15px 25px;
+        cursor: pointer;
+        border: 2px solid #3498db;
+        border-radius: 12px;
+        background: white;
+        color: #3498db;
+        font-weight: bold;
+        transition: all 0.2s ease;
+        box-shadow: 0 4px 6px rgba(52, 152, 219, 0.2);
+    }
+
+    .choice-btn:hover:not(:disabled) {
+        background: #3498db;
+        color: white;
+        transform: translateY(-3px);
+        box-shadow: 0 6px 12px rgba(52, 152, 219, 0.3);
+    }
+
+    .choice-btn:disabled {
+        border-color: #bdc3c7;
+        color: #bdc3c7;
+        cursor: not-allowed;
+    }
+
+    .result-display {
+        min-height: 80px;
+        margin: 20px 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .round-detail { font-size: 18px; color: #7f8c8d; margin-bottom: 8px; }
+    .round-result { font-size: 26px; font-weight: bold; }
+
+    .text-win { color: #2ecc71; }
+    .text-lose { color: #e74c3c; }
+    .text-draw { color: #f39c12; }
+
+    .scoreboard {
+        display: flex;
+        justify-content: space-around;
+        background: #f1f5f9;
+        padding: 15px;
+        border-radius: 8px;
+        margin-top: 20px;
+    }
+    .score-num { font-size: 32px; font-weight: bold; margin-top: 5px; }
+
+    .history-section {
+        margin-top: 30px;
+        text-align: left;
+        border-top: 2px solid #e2e8f0;
+        padding-top: 20px;
+    }
+    .history-title {
+        font-size: 16px;
+        font-weight: bold;
+        color: #64748b;
+        margin-bottom: 10px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .history-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+    .history-item {
+        padding: 8px 12px;
+        background: #f8fafc;
+        border-left: 4px solid #cbd5e1;
+        margin-bottom: 6px;
+        border-radius: 0 6px 6px 0;
+        font-size: 14px;
+        display: flex;
+        justify-content: space-between;
+    }
+    .history-item.win { border-left-color: #2ecc71; background: #f0fdf4; }
+    .history-item.lose { border-left-color: #e74c3c; background: #fef2f2; }
+    .history-item.draw { border-left-color: #f39c12; background: #fffbeb; }
+
+    .control-btns {
+        margin-top: 25px;
+        display: flex;
+        justify-content: center;
+        gap: 15px;
+    }
+    .btn {
+        padding: 10px 20px;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 15px;
+        font-weight: bold;
+        transition: 0.2s;
+    }
+    .reset-btn { background-color: #95a5a6; color: white; }
+    .reset-btn:hover { background-color: #7f8c8d; }
+    .clear-history-btn { background-color: #cbd5e1; color: #475569; }
+    .clear-history-btn:hover { background-color: #94a3b8; }
+    
+    .highlight {
+        background-color: #e67e22;
+        color: white;
+        animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.05); }
+        100% { transform: scale(1); }
+    }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h1>✊✋✌ 猜拳大對決</h1>
+    <div class="rule-badge">榮譽賽制：五局三勝</div>
+
+    <div class="lifetime-stats">
+        <div class="stat-item">生涯紀錄：</div>
+        <div class="stat-item">贏 <strong id="total-wins">0</strong></div>
+        <div class="stat-item">輸 <strong id="total-loses">0</strong></div>
+        <div class="stat-item">平手 <strong id="total-draws">0</strong></div>
+    </div>
+
+    <div class="buttons" id="action-buttons">
+        <button class="choice-btn" data-choice="rock">✊ 石頭</button>
+        <button class="choice-btn" data-choice="scissors">✌ 剪刀</button>
+        <button class="choice-btn" data-choice="paper">✋ 布</button>
+    </div>
+
+    <div class="result-display">
+        <div class="round-detail" id="round-detail">準備好就出拳吧！</div>
+        <div class="round-result" id="round-result">第一回合開始</div>
+    </div>
+
+    <div class="scoreboard">
+        <div class="score-box">
+            <div>玩家本次</div>
+            <div class="score-num" id="user-score">0</div>
+        </div>
+        <div class="score-box">
+            <div>電腦本次</div>
+            <div class="score-num" id="computer-score">0</div>
+        </div>
+    </div>
+
+    <div class="history-section">
+        <div class="history-title">最近對戰日誌 (最新 5 筆)</div>
+        <ul class="history-list" id="history-list">
+            </ul>
+    </div>
+
+    <div class="control-btns">
+        <button class="btn reset-btn" id="reset-btn">重新開始</button>
+        <button class="btn clear-history-btn" id="clear-history-btn">清除生涯紀錄</button>
+    </div>
+</div>
+
+<script>
+// --- 1. 資料與狀態初始化 ---
+const choices = ['rock', 'scissors', 'paper'];
+const choiceNameMap = { 'rock': '✊ 石頭', 'scissors': '✌ 剪刀', 'paper': '✋ 布' };
+const choiceEmojiMap = { 'rock': '✊', 'scissors': '✌', 'paper': '✋' };
+
+let userScore = 0;
+let computerScore = 0;
+const targetScore = 3; 
+let isGameOver = false;
+
+// 讀取本地儲存
+let lifetimeStats = JSON.parse(localStorage.getItem('rps_lifetime_stats')) || { wins: 0, loses: 0, draws: 0 };
+let matchLogs = JSON.parse(localStorage.getItem('rps_match_logs')) || [];
+
+// --- 2. 獲取 DOM 元件 ---
+const btnContainer = document.getElementById('action-buttons');
+const choiceButtons = document.querySelectorAll('.choice-btn');
+const roundDetailEl = document.getElementById('round-detail');
+const roundResultEl = document.getElementById('round-result');
+const userScoreEl = document.getElementById('user-score');
+const computerScoreEl = document.getElementById('computer-score');
+const resetBtn = document.getElementById('reset-btn');
+const clearHistoryBtn = document.getElementById('clear-history-btn');
+const historyListEl = document.getElementById('history-list');
+
+// --- 3. 初始化顯示 ---
+updateLifetimeDOM();
+renderLogs();
+
+// --- 4. 事件監聽 ---
+btnContainer.addEventListener('click', (event) => {
+    const button = event.target.closest('.choice-btn');
+    if (!button || isGameOver) return;
+    playRound(button.dataset.choice);
+});
+
+resetBtn.addEventListener('click', resetGame);
+clearHistoryBtn.addEventListener('click', clearLifetimeHistory);
+
+// --- 5. 遊戲核心邏輯 ---
+function playRound(userChoice) {
+    const computerChoice = choices[Math.floor(Math.random() * 3)];
+    roundDetailEl.innerText = `你出 ${choiceNameMap[userChoice]} ｜ 電腦出 ${choiceNameMap[computerChoice]}`;
+    roundResultEl.classList.remove('text-win', 'text-lose', 'text-draw');
+
+    let roundStatus = ''; 
+    let logText = `你出 ${choiceEmojiMap[userChoice]} vs 電腦 ${choiceEmojiMap[computerChoice]}`;
+
+    if (userChoice === computerChoice) {
+        roundResultEl.innerText = "👉 這局平手！";
+        roundResultEl.classList.add('text-draw');
+        lifetimeStats.draws++;
+        roundStatus = 'draw';
+    } 
+    else if (
+        (userChoice === 'rock' && computerChoice === 'scissors') ||
+        (userChoice === 'scissors' && computerChoice === 'paper') ||
+        (userChoice === 'paper' && computerChoice === 'rock')
+    ) {
+        roundResultEl.innerText = "🎉 你贏了這局！";
+        roundResultEl.classList.add('text-win');
+        userScore++;
+        lifetimeStats.wins++;
+        roundStatus = 'win';
+    } else {
+        roundResultEl.innerText = "😢 電腦贏了這局！";
+        roundResultEl.classList.add('text-lose');
+        computerScore++;
+        lifetimeStats.loses++;
+        roundStatus = 'lose';
+    }
+
+    userScoreEl.innerText = userScore;
+    computerScoreEl.innerText = computerScore;
+
+    saveStatsToStorage();
+    updateLifetimeDOM();
+    addLog(logText, roundStatus);
+    checkGameWinner();
+}
+
+// --- 6. 紀錄日誌處理系統 ---
+function addLog(text, status) {
+    const timeString = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', second:'2-digit'});
+    matchLogs.unshift({ text, status, time: timeString });
+    
+    if (matchLogs.length > 5) {
+        matchLogs.pop();
+    }
+    
+    localStorage.setItem('rps_match_logs', JSON.stringify(matchLogs));
+    renderLogs();
+}
+
+function renderLogs() {
+    historyListEl.innerHTML = '';
+    if (matchLogs.length === 0) {
+        historyListEl.innerHTML = '<li style="color:#94a3b8; font-size:14px;">暫無對戰日誌...</li>';
+        return;
+    }
+    
+    matchLogs.forEach(log => {
+        const li = document.createElement('li');
+        li.className = `history-item ${log.status}`;
+        let statusTag = log.status === 'win' ? '【勝】' : log.status === 'lose' ? '【敗】' : '【平】';
+        li.innerHTML = `<span>${statusTag} ${log.text}</span> <span style="color:#94a3b8; font-size:12px;">${log.time}</span>`;
+        historyListEl.appendChild(li);
+    });
+}
+
+// --- 7. 生涯資料儲存 ---
+function saveStatsToStorage() {
+    localStorage.setItem('rps_lifetime_stats', JSON.stringify(lifetimeStats));
+}
+
+function updateLifetimeDOM() {
+    document.getElementById('total-wins').innerText = lifetimeStats.wins;
+    document.getElementById('total-loses').innerText = lifetimeStats.loses;
+    document.getElementById('total-draws').innerText = lifetimeStats.draws;
+}
+
+// --- 8. 終局與重設系統 ---
+function checkGameWinner() {
+    if (userScore === targetScore || computerScore === targetScore) {
+        isGameOver = true;
+        choiceButtons.forEach(btn => btn.disabled = true);
+        roundDetailEl.innerText = "🏆 競賽結果 🏆";
+        roundResultEl.classList.remove('text-win', 'text-lose', 'text-draw');
+
+        if (userScore === targetScore) {
+            roundResultEl.innerText = "👑 恭喜！你贏得了最終勝利！";
+            roundResultEl.classList.add('text-win');
+        } else {
+            roundResultEl.innerText = "💀 遺憾！電腦奪得了最終勝利！";
+            roundResultEl.classList.add('text-lose');
+        }
+        resetBtn.classList.add('highlight');
+    }
+}
+
+function resetGame() {
+    userScore = 0;
+    computerScore = 0;
+    isGameOver = false;
+    choiceButtons.forEach(btn => btn.disabled = false);
+    resetBtn.classList.remove('highlight');
+    roundDetailEl.innerText = "準備好就出拳吧！";
+    roundResultEl.innerText = "第一回合開始";
+    roundResultEl.classList.remove('text-win', 'text-lose', 'text-draw');
+    userScoreEl.innerText = "0";
+    computerScoreEl.innerText = "0";
+}
+
+function clearLifetimeHistory() {
+    if (confirm("確定要刪除所有生涯紀錄與對戰日誌嗎？此動作無法復原！")) {
+        localStorage.removeItem('rps_lifetime_stats');
+        localStorage.removeItem('rps_match_logs');
+        lifetimeStats = { wins: 0, loses: 0, draws: 0 };
+        matchLogs = [];
+        updateLifetimeDOM();
+        renderLogs();
+        resetGame();
+    }
+}
+</script>
+
+</body>
+</html>
